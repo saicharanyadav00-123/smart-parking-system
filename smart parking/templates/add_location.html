@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ParkAI | Deploy Location</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <style>
+        :root {
+            --bg-ultra-dark: #020617;
+            --accent-emerald: #10b981;
+            --accent-glow: rgba(16, 185, 129, 0.3);
+            --accent-blue: #38bdf8;
+            --accent-red: #f43f5e;
+            --glass-surface: rgba(15, 23, 42, 0.7);
+            --border-light: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+
+        * { box-sizing: border-box; }
+
+        body { 
+            background-color: var(--bg-ultra-dark);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+            color: var(--text-main); 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- 🏛️ SIDEBAR --- */
+        .sidebar {
+            width: 280px;
+            background: var(--glass-surface);
+            backdrop-filter: blur(30px);
+            border-right: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            padding: 40px 25px;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            height: 100vh;
+            z-index: 1000;
+            transition: all 0.4s ease;
+        }
+
+        .logo { 
+            font-size: 1.8rem; 
+            font-weight: 900; 
+            letter-spacing: -1.5px; 
+            color: var(--accent-emerald); 
+            margin-bottom: 40px; 
+            text-shadow: 0 0 15px var(--accent-glow);
+        }
+        .logo span { color: white; }
+
+        .admin-badge {
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent-blue);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 30px;
+            text-align: center;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+
+        .nav-item {
+            color: var(--text-dim);
+            text-decoration: none;
+            padding: 14px 20px;
+            border-radius: 14px;
+            margin-bottom: 10px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255, 255, 255, 0.07);
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .nav-danger {
+            color: var(--accent-red);
+            margin-top: 20px;
+            background: rgba(244, 63, 94, 0.05);
+            border: 1px solid rgba(244, 63, 94, 0.2);
+        }
+        .nav-danger:hover {
+            background: rgba(244, 63, 94, 0.15);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(244, 63, 94, 0.3);
+        }
+
+        /* --- 🚀 CONTENT SPACING --- */
+        .viewport {
+            margin-left: 280px;
+            flex: 1;
+            padding: 40px 60px;
+            width: calc(100% - 280px);
+        }
+
+        /* --- 🎛️ HEADER --- */
+        .header-section {
+            margin-bottom: 40px;
+            border-bottom: 1px solid var(--border-light);
+            padding-bottom: 30px;
+        }
+
+        .header-section h1 { 
+            font-size: 2.8rem; 
+            font-weight: 800; 
+            margin: 0 0 10px 0; 
+            letter-spacing: -1px;
+            background: linear-gradient(to right, #fff, var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-section p {
+            color: var(--text-dim);
+            font-size: 1.1rem;
+            margin: 0;
+        }
+
+        /* --- 🖥️ LAYOUT: FORM + MAP --- */
+        .split-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: start;
+        }
+
+        /* --- 📝 FORM CARD --- */
+        .form-card {
+            background: var(--glass-surface);
+            border: 1px solid var(--border-light);
+            padding: 40px;
+            border-radius: 28px;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            animation: slideUp 0.6s ease-out forwards;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        .input-group label {
+            display: block;
+            color: var(--text-dim);
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 16px 20px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .input-field:focus {
+            border-color: var(--accent-blue);
+            background: rgba(255,255,255,0.06);
+            box-shadow: 0 0 25px rgba(56, 189, 248, 0.15);
+        }
+
+        .btn-action {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            background: var(--accent-blue);
+            color: #0c4a6e; 
+            border: none;
+            cursor: pointer;
+            border-radius: 16px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            margin-top: 15px;
+            box-shadow: 0 8px 20px rgba(56, 189, 248, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .btn-action:hover {
+            background: #7dd3fc;
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(56, 189, 248, 0.35);
+        }
+
+        /* --- 🗺️ DARK THEME MAP --- */
+        #adminMap {
+            height: 520px; 
+            border-radius: 28px;
+            border: 1px solid var(--border-light);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            animation: slideUp 0.6s ease-out 0.2s forwards; 
+            opacity: 0; 
+            cursor: crosshair;
+        }
+        
+        .leaflet-tile-pane {
+            filter: grayscale(1) invert(0.9) contrast(1.2) brightness(0.8);
+        }
+        
+        .map-instruction {
+            color: var(--accent-blue);
+            font-size: 0.85rem;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="logo">PARK<span>AI</span></div>
+        <div class="admin-badge">System Administrator</div>
+
+        <a href="/admin" class="nav-item">System Overview</a>
+        <a href="/add_location" class="nav-item active">📍 Add Location</a>
+        <a href="/admin_detect" class="nav-item">📷 AI Camera Module</a>
+        <a href="/scan" class="nav-item">📱 QR Scanner</a>
+        <a href="/admin_logs" class="nav-item">📋 Vehicle Logs</a>
+        
+        <div style="margin-top: auto;">
+            <a href="/manage" class="nav-item">🗑️ Manage Infrastructure</a>
+            <a href="/reset_slots" class="nav-item nav-danger" onclick="return confirm('WARNING: Are you sure you want to clear all bookings and reset the system?')">⚠️ Reset All Slots</a>
+            <a href="/logout" class="nav-item" style="color: #94a3b8;">🚪 Sign Out</a>
+        </div>
+    </nav>
+
+    <main class="viewport">
+        
+        <section class="header-section">
+            <h1>Deploy New Location</h1>
+            <p>Input geographic coordinates to expand the ParkAI network grid.</p>
+        </section>
+
+        <div class="split-layout">
+            
+            <div class="form-card">
+                <div class="map-instruction">Click on the map to auto-fill coordinates</div>
+                <form action="/add_location" method="POST">
+                    
+                    <div class="input-group">
+                        <label>Zone Name</label>
+                        <input type="text" name="name" class="input-field" placeholder="e.g., Madhapur IT Park Zone B" required>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Latitude Coordinates</label>
+                        <input type="number" step="any" name="latitude" id="latInput" class="input-field" placeholder="e.g., 17.4474" required>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Longitude Coordinates</label>
+                        <input type="number" step="any" name="longitude" id="lngInput" class="input-field" placeholder="e.g., 78.3762" required>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Zone Admin Contact</label>
+                        <input type="text" name="contact" class="input-field" placeholder="e.g., +91 98765 43210" required>
+                    </div>
+
+                    <button type="submit" class="btn-action">Initialize Zone</button>
+                </form>
+            </div>
+
+            <div id="adminMap"></div>
+
+        </div>
+
+    </main>
+
+    <script>
+        var map = L.map('adminMap').setView([17.3850, 78.4867], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        var emeraldPin = L.divIcon({
+            className: 'custom-emerald-pin',
+            html: `<div style="background-color: #10b981; width: 20px; height: 20px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid white; box-shadow: 0 0 20px rgba(16, 185, 129, 0.9);"></div>`,
+            iconSize: [24, 24],
+            iconAnchor: [12, 24]
+        });
+
+        var currentMarker = null;
+
+        map.on('click', function(e) {
+            var lat = e.latlng.lat.toFixed(6);
+            var lng = e.latlng.lng.toFixed(6);
+
+            document.getElementById('latInput').value = lat;
+            document.getElementById('lngInput').value = lng;
+
+            if (currentMarker) {
+                currentMarker.setLatLng(e.latlng);
+            } else {
+                currentMarker = L.marker(e.latlng, {icon: emeraldPin}).addTo(map);
+            }
+            
+            document.getElementById('latInput').style.borderColor = '#38bdf8';
+            document.getElementById('lngInput').style.borderColor = '#38bdf8';
+            setTimeout(() => {
+                document.getElementById('latInput').style.borderColor = 'rgba(255, 255, 255, 0.08)';
+                document.getElementById('lngInput').style.borderColor = 'rgba(255, 255, 255, 0.08)';
+            }, 500);
+        });
+    </script>
+</body>
+</html>

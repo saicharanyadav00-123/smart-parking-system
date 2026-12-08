@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Booking Confirmed</title>
+    <style>
+        body {
+            background: linear-gradient(to right, #0f172a, #1e293b, #065f46);
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .qr-card {
+            background: #020617;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 0 25px #22c55e;
+            text-align: center;
+            width: 350px;
+        }
+        h2 {
+            color: #22c55e;
+            margin-bottom: 10px;
+        }
+        p {
+            color: #94a3b8;
+            margin-bottom: 20px;
+        }
+        .qr-image {
+            border: 8px solid white;
+            border-radius: 10px;
+            width: 200px;
+            height: 200px;
+            background: white; 
+        }
+        .btn {
+            display: inline-block;
+            margin-top: 30px;
+            padding: 12px 25px;
+            background: #38bdf8;
+            color: #020617;
+            text-decoration: none;
+            font-weight: bold;
+            border-radius: 8px;
+            transition: 0.3s;
+        }
+        .btn:hover {
+            background: #0284c7;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="qr-card">
+        <h2>Booking Confirmed! ✅</h2>
+        <p>Please show this QR code at the entrance to open the boom barrier.</p>
+        
+        <img src="{{ url_for('static', filename=qr) }}" alt="Parking QR Code" class="qr-image">
+        
+        <br>
+        <a href="/dashboard" class="btn">Back to Dashboard</a>
+    </div>
+
+</body>
+</html>

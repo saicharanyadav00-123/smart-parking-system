@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ParkAI | Select Slot</title>
+    
+    <style>
+        :root {
+            --bg-ultra-dark: #020617;
+            --accent-emerald: #10b981;
+            --accent-glow: rgba(16, 185, 129, 0.3);
+            --accent-red: #f43f5e;
+            --glass-surface: rgba(15, 23, 42, 0.7);
+            --border-light: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+
+        * { box-sizing: border-box; }
+
+        body { 
+            background-color: var(--bg-ultra-dark);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(56, 189, 248, 0.08) 0px, transparent 50%);
+            color: var(--text-main); 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- 🏛️ SIDEBAR (User Version) --- */
+        .sidebar {
+            width: 260px;
+            background: var(--glass-surface);
+            backdrop-filter: blur(30px);
+            border-right: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            padding: 40px 25px;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            height: 100vh;
+            z-index: 1000;
+        }
+
+        .logo { font-size: 1.8rem; font-weight: 900; letter-spacing: -1.5px; color: var(--accent-emerald); margin-bottom: 50px; text-shadow: 0 0 15px var(--accent-glow); }
+        .logo span { color: white; }
+
+        .nav-item { color: var(--text-dim); text-decoration: none; padding: 14px 20px; border-radius: 14px; margin-bottom: 10px; font-weight: 600; display: flex; align-items: center; transition: all 0.3s ease; }
+        .nav-item:hover, .nav-item.active { background: rgba(255, 255, 255, 0.07); color: white; transform: translateX(5px); }
+
+        /* --- 🚀 CONTENT SPACING --- */
+        .viewport {
+            margin-left: 260px;
+            flex: 1;
+            padding: 40px 60px;
+            width: calc(100% - 260px);
+            perspective: 1200px;
+        }
+
+        /* --- 🎛️ HEADER & LIVE RADAR --- */
+        .header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 50px;
+            border-bottom: 1px solid var(--border-light);
+            padding-bottom: 30px;
+        }
+
+        .header-text h1 { 
+            font-size: 2.8rem; 
+            font-weight: 800; 
+            margin: 0 0 10px 0; 
+            letter-spacing: -1px;
+            background: linear-gradient(to right, #fff, var(--accent-emerald));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-text p { color: var(--text-dim); font-size: 1.1rem; margin: 0; }
+
+        .live-radar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            padding: 10px 20px;
+            border-radius: 100px;
+            color: var(--accent-emerald);
+            font-weight: 700;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .radar-dot {
+            width: 8px; height: 8px;
+            background-color: var(--accent-emerald);
+            border-radius: 50%;
+            animation: radarPulse 1.5s infinite;
+        }
+
+        @keyframes radarPulse {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        /* --- 📦 3D SLOT GRID --- */
+        .slot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 25px;
+            transform-style: preserve-3d;
+        }
+
+        .slot-card {
+            background: var(--glass-surface);
+            border: 1px solid var(--border-light);
+            border-radius: 24px;
+            padding: 30px 20px;
+            text-align: center;
+            text-decoration: none;
+            color: white;
+            backdrop-filter: blur(10px);
+            transition: all 0.4s cubic-bezier(0.2, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transform: translateZ(0);
+        }
+
+        /* STATE: FREE */
+        .slot-card.free {
+            border-color: rgba(16, 185, 129, 0.4);
+        }
+        
+        .slot-card.free:hover {
+            transform: translateY(-12px) translateZ(40px);
+            border-color: var(--accent-emerald);
+            background: rgba(15, 23, 42, 0.9);
+            box-shadow: 
+                0 30px 60px rgba(0,0,0,0.6),
+                0 0 30px rgba(16, 185, 129, 0.2);
+        }
+
+        .slot-card.free .status-text { color: var(--accent-emerald); }
+
+        /* STATE: BOOKED / OCCUPIED */
+        .slot-card.booked {
+            background: rgba(244, 63, 94, 0.05);
+            border-color: rgba(244, 63, 94, 0.2);
+            pointer-events: none; 
+            filter: grayscale(0.6);
+            opacity: 0.6;
+        }
+
+        .slot-card.booked .status-text { color: var(--accent-red); }
+
+        .slot-icon { font-size: 2.5rem; margin-bottom: 15px; }
+        
+        .slot-number { 
+            font-size: 2rem; 
+            font-weight: 900; 
+            font-family: 'Courier New', Courier, monospace; 
+            margin: 0; 
+            line-height: 1;
+        }
+
+        .status-text {
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 15px;
+        }
+
+        /* --- 🔙 BACK BUTTON --- */
+        .btn-back {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+        .btn-back:hover { color: white; }
+
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="logo">PARK<span>AI</span></div>
+        <a href="/dashboard" class="nav-item active">Live Dashboard</a>
+        <a href="/admin_login" class="nav-item">Admin Control</a>
+        <a href="/logout" class="nav-item" style="margin-top: auto; color: #f43f5e;">Sign Out</a>
+    </nav>
+
+    <main class="viewport">
+        
+        <a href="/dashboard" class="btn-back">← Return to Zones</a>
+
+        <section class="header-section">
+            <div class="header-text">
+                <h1>Terminal Selection</h1>
+                <p>Choose an available slot. Grid updates live based on AI Vision detection.</p>
+            </div>
+            
+            <div class="live-radar">
+                <div class="radar-dot"></div>
+                Live Sync Active
+            </div>
+        </section>
+
+        <div class="slot-grid" id="slots-container">
+            {% for slot in slots %}
+                {% if slot.status == 'free' %}
+                    <a href="/create_order/{{ slot.id }}" class="slot-card free" id="slot-{{ slot.id }}">
+                        <div class="slot-icon">{% if slot.slot_type == 'car' %}🚗{% else %}🏍️{% endif %}</div>
+                        <div class="slot-number">{{ loop.index }}</div>
+                        <div class="status-text">Available ({{ slot.slot_type|capitalize }})</div>
+                    </a>
+                {% else %}
+                    <div class="slot-card booked" id="slot-{{ slot.id }}">
+                        <div class="slot-icon">🔒</div>
+                        <div class="slot-number">{{ loop.index }}</div>
+                        <div class="status-text">Occupied</div>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+    </main>
+
+    <script>
+        const locationId = "{{ loc_id }}";
+        
+        function fetchLiveSlots() {
+            fetch('/get_slots/' + locationId)
+            .then(response => response.json())
+            .then(data => {
+                data.forEach((slot, index) => {
+                    let card = document.getElementById('slot-' + slot.id);
+                    if (card) {
+                        
+                        // Decide which icon to show based on the API response type
+                        let iconHTML = slot.type === 'car' ? '🚗' : '🏍️';
+                        let typeText = slot.type === 'car' ? 'Car' : 'Bike';
+
+                        if (slot.status === 'free') {
+                            card.className = 'slot-card free';
+                            card.href = '/create_order/' + slot.id;
+                            card.innerHTML = `
+                                <div class="slot-icon">${iconHTML}</div>
+                                <div class="slot-number">${index + 1}</div>
+                                <div class="status-text" style="color: var(--accent-emerald);">Available (${typeText})</div>
+                            `;
+                        } else {
+                            card.className = 'slot-card booked';
+                            card.removeAttribute('href'); 
+                            card.innerHTML = `
+                                <div class="slot-icon">🔒</div>
+                                <div class="slot-number">${index + 1}</div>
+                                <div class="status-text" style="color: var(--accent-red);">Occupied</div>
+                            `;
+                        }
+                    }
+                });
+            });
+        }
+
+        setInterval(fetchLiveSlots, 2500);
+    </script>
+</body>
+</html>

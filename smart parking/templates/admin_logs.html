@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ParkAI | Detection Logs</title>
+    
+    <style>
+        :root {
+            --bg-ultra-dark: #020617;
+            --accent-emerald: #10b981;
+            --accent-glow: rgba(16, 185, 129, 0.3);
+            --accent-blue: #38bdf8;
+            --accent-red: #f43f5e;
+            --glass-surface: rgba(15, 23, 42, 0.7);
+            --border-light: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+
+        * { box-sizing: border-box; }
+
+        body { 
+            background-color: var(--bg-ultra-dark);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+            color: var(--text-main); 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- 🏛️ SIDEBAR --- */
+        .sidebar {
+            width: 280px;
+            background: var(--glass-surface);
+            backdrop-filter: blur(30px);
+            border-right: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            padding: 40px 25px;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            height: 100vh;
+            z-index: 1000;
+        }
+
+        .logo { font-size: 1.8rem; font-weight: 900; letter-spacing: -1.5px; color: var(--accent-emerald); margin-bottom: 40px; text-shadow: 0 0 15px var(--accent-glow); }
+        .logo span { color: white; }
+
+        .admin-badge {
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent-blue);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 30px;
+            text-align: center;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+
+        .nav-item { color: var(--text-dim); text-decoration: none; padding: 14px 20px; border-radius: 14px; margin-bottom: 10px; font-weight: 600; display: flex; align-items: center; transition: all 0.3s ease; }
+        .nav-item:hover, .nav-item.active { background: rgba(255, 255, 255, 0.07); color: white; transform: translateX(5px); }
+        
+        .nav-danger { color: var(--accent-red); margin-top: 20px; background: rgba(244, 63, 94, 0.05); border: 1px solid rgba(244, 63, 94, 0.2); }
+        .nav-danger:hover { background: rgba(244, 63, 94, 0.15); color: #fff; box-shadow: 0 0 15px rgba(244, 63, 94, 0.3); }
+
+        /* --- 🚀 CONTENT SPACING --- */
+        .viewport {
+            margin-left: 280px;
+            flex: 1;
+            padding: 40px 60px;
+            width: calc(100% - 280px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- 🎛️ HEADER --- */
+        .header-section { margin-bottom: 40px; border-bottom: 1px solid var(--border-light); padding-bottom: 30px; }
+        .header-section h1 { font-size: 2.8rem; font-weight: 800; margin: 0 0 10px 0; letter-spacing: -1px; background: linear-gradient(to right, #fff, var(--accent-blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .header-section p { color: var(--text-dim); font-size: 1.1rem; margin: 0; }
+
+        /* --- 📋 DATA GRID (TABLE) --- */
+        .log-container {
+            background: var(--glass-surface);
+            border: 1px solid var(--border-light);
+            border-radius: 28px;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            animation: slideUp 0.6s ease-out forwards;
+            overflow: hidden; /* Keeps the rounded corners intact */
+            padding: 10px;
+        }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            padding: 20px 30px;
+            color: var(--text-dim);
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        td {
+            padding: 20px 30px;
+            color: white;
+            font-size: 1.05rem;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            transition: background 0.3s ease;
+        }
+
+        /* The Hover Effect */
+        tbody tr:hover td {
+            background: rgba(56, 189, 248, 0.05); /* Very subtle blue highlight */
+        }
+
+        /* Remove bottom border from last row */
+        tbody tr:last-child td { border-bottom: none; }
+
+        /* Monospace font for IDs and Timestamps to look technical */
+        .tech-font {
+            font-family: 'Courier New', Courier, monospace;
+            color: var(--accent-blue);
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        /* --- 🟢 AI BADGE --- */
+        .ai-badge {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-emerald);
+            padding: 6px 14px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            display: inline-block;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.1);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-dim);
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="logo">PARK<span>AI</span></div>
+        <div class="admin-badge">System Administrator</div>
+
+        <a href="/admin" class="nav-item">System Overview</a>
+        <a href="/add_location" class="nav-item">📍 Add Location</a>
+        <a href="/admin_detect" class="nav-item">📷 AI Camera Module</a>
+        <a href="/scan" class="nav-item">📱 QR Scanner</a>
+        <a href="/admin_logs" class="nav-item active">📋 Vehicle Logs</a>
+        
+        <div style="margin-top: auto;">
+            <a href="/reset_slots" class="nav-item nav-danger" onclick="return confirm('WARNING: Are you sure you want to clear all bookings and reset the system?')">⚠️ Reset All Slots</a>
+            <a href="/logout" class="nav-item" style="color: #94a3b8;">🚪 Sign Out</a>
+        </div>
+    </nav>
+
+    <main class="viewport">
+        
+        <section class="header-section">
+            <h1>Detection Logs</h1>
+            <p>Chronological record of AI-verified vehicle parking events triggered by YOLOv8.</p>
+        </section>
+
+        <div class="log-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Event ID</th>
+                        <th>Occupied Slot</th>
+                        <th>Detection Timestamp</th>
+                        <th>Verification Source</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td class="tech-font">#EVT-{{ log.id }}</td>
+                        <td style="font-weight: bold;">Slot {{ log.slot_id }}</td>
+                        <td class="tech-font">{{ log.detected_at }}</td>
+                        <td><span class="ai-badge">YOLOv8 Vision</span></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state">
+                                <b>No detections logged yet.</b><br>
+                                Turn on the AI Camera Module to begin scanning.
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </main>
+
+</body>
+</html>

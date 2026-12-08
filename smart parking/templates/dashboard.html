@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ParkAI | Elite Dashboard</title>
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <style>
+        :root {
+            --bg-ultra-dark: #020617;
+            --accent-emerald: #10b981;
+            --accent-glow: rgba(16, 185, 129, 0.3);
+            --accent-red: #f43f5e;
+            --glass-surface: rgba(15, 23, 42, 0.7);
+            --border-light: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+
+        * { box-sizing: border-box; }
+
+        body { 
+            background-color: var(--bg-ultra-dark);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(56, 189, 248, 0.08) 0px, transparent 50%);
+            color: var(--text-main); 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- 🏛️ SIDEBAR --- */
+        .sidebar {
+            width: 260px;
+            background: var(--glass-surface);
+            backdrop-filter: blur(30px);
+            border-right: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            padding: 40px 25px;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            height: 100vh;
+            z-index: 1000;
+            transition: all 0.4s ease;
+        }
+
+        .logo { 
+            font-size: 1.8rem; 
+            font-weight: 900; 
+            letter-spacing: -1.5px; 
+            color: var(--accent-emerald); 
+            margin-bottom: 50px; 
+            text-shadow: 0 0 15px var(--accent-glow);
+        }
+        .logo span { color: white; }
+
+        .nav-item {
+            color: var(--text-dim);
+            text-decoration: none;
+            padding: 14px 20px;
+            border-radius: 14px;
+            margin-bottom: 10px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255, 255, 255, 0.07);
+            color: white;
+            transform: translateX(5px);
+        }
+
+        /* --- 🚀 CONTENT SPACING --- */
+        .viewport {
+            margin-left: 260px;
+            flex: 1;
+            padding: 40px 60px;
+            width: calc(100% - 260px);
+            perspective: 1200px;
+        }
+
+        /* --- 🏎️ GROUNDED 3D CAR --- */
+        .hero-banner {
+            text-align: center;
+            margin-bottom: 60px;
+            margin-top: 20px;
+        }
+
+        .car-stage {
+            width: 100%;
+            height: 160px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .car-img {
+            width: 240px;
+            z-index: 2;
+            position: relative;
+            filter: drop-shadow(0 20px 40px rgba(0,0,0,0.9));
+            animation: driveIn 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .car-shadow {
+            width: 180px;
+            height: 20px;
+            background: rgba(0,0,0,0.8);
+            border-radius: 50%;
+            filter: blur(12px);
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            margin-left: -90px;
+            animation: slideShadow 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes driveIn {
+            0% { left: 50vw; opacity: 0; }
+            100% { left: 0; opacity: 1; }
+        }
+        @keyframes slideShadow {
+            0% { left: 100%; opacity: 0; }
+            100% { left: 50%; opacity: 0.6; }
+        }
+
+        .welcome-text h1 { 
+            font-size: 3.2rem; 
+            font-weight: 800; 
+            margin: 0; 
+            letter-spacing: -1px;
+            background: linear-gradient(to bottom, #fff 40%, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* --- 🔍 SEARCH BAR --- */
+        .search-wrapper {
+            margin: 30px auto 50px auto;
+            max-width: 650px;
+        }
+
+        #locationSearch {
+            width: 100%;
+            padding: 18px 30px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-light);
+            border-radius: 100px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        #locationSearch:focus {
+            border-color: var(--accent-emerald);
+            box-shadow: 0 0 40px rgba(16, 185, 129, 0.15);
+            background: rgba(255,255,255,0.05);
+        }
+
+        /* --- 📦 LEVITATING 3D CARDS --- */
+        .parking-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 30px;
+            transform-style: preserve-3d;
+        }
+
+        .location-tile {
+            background: var(--glass-surface);
+            border: 1px solid var(--border-light);
+            padding: 30px;
+            border-radius: 28px;
+            position: relative;
+            backdrop-filter: blur(10px);
+            transition: all 0.4s cubic-bezier(0.2, 1, 0.3, 1);
+            transform: translateY(0) translateZ(0); 
+        }
+
+        .location-tile:hover {
+            transform: translateY(-12px) translateZ(40px);
+            border-color: var(--accent-emerald);
+            background: rgba(15, 23, 42, 0.95);
+            box-shadow: 
+                0 30px 60px rgba(0,0,0,0.8),
+                0 0 30px rgba(16, 185, 129, 0.25);
+        }
+
+        .availability-tag {
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--accent-emerald);
+            padding: 5px 12px;
+            border-radius: 100px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            display: inline-block;
+        }
+
+        .tile-title { font-size: 1.5rem; margin: 15px 0 8px 0; font-weight: 700; color: white; }
+
+        .btn-action {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            background: var(--accent-emerald);
+            color: #064e3b; 
+            text-align: center;
+            text-decoration: none;
+            border-radius: 16px;
+            font-weight: 800;
+            margin-top: 20px;
+            box-shadow: 0 8px 16px rgba(16, 185, 129, 0.15);
+            transition: all 0.3s ease;
+        }
+
+        .btn-action:hover {
+            background: #34d399;
+            transform: translateY(-3px) translateZ(15px);
+            box-shadow: 0 15px 25px rgba(16, 185, 129, 0.3);
+        }
+
+        /* --- 🗺️ DARK THEME MAP --- */
+        #map {
+            height: 450px;
+            border-radius: 35px;
+            margin-top: 60px;
+            border: 1px solid var(--border-light);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        
+        /* Apply the dark theme ONLY to the map tiles, leaving our custom markers vibrant! */
+        .leaflet-tile-pane {
+            filter: grayscale(1) invert(0.9) contrast(1.2) brightness(0.8);
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="logo">PARK<span>AI</span></div>
+        <a href="/dashboard" class="nav-item active">Live Dashboard</a>
+        <a href="/admin_login" class="nav-item">Admin Control</a>
+        <a href="/logout" class="nav-item" style="margin-top: auto; color: #f43f5e;">Sign Out</a>
+    </nav>
+
+    <main class="viewport">
+        
+        <section class="hero-banner">
+            <div class="car-stage">
+                <img src="{{ url_for('static', filename='car.png') }}" class="car-img" alt="Luxury Car">
+                <div class="car-shadow"></div>
+            </div>
+            <div class="welcome-text">
+                <h1>Hello, {{username}}</h1>
+                <p style="color: var(--text-dim); font-size: 1.2rem;">Intelligent Parking Solutions at Your Fingertips</p>
+            </div>
+        </section>
+
+        <div class="search-wrapper">
+            <input type="text" id="locationSearch" placeholder="Search for a premium parking zone..." onkeyup="filterCards()">
+        </div>
+
+        <div class="parking-grid" id="locationsGrid">
+            {% for loc in locations %}
+            <div class="location-tile">
+                <span class="availability-tag">Active Status</span>
+                <h2 class="tile-title">{{ loc.name }}</h2>
+                <p style="color: var(--text-dim); margin-bottom: 10px;">Total Available: <b style="color: white;">{{ loc.free }}</b> / {{ loc.total }}</p>
+                
+                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                    <div style="background: rgba(255,255,255,0.05); padding: 6px 12px; border-radius: 8px; font-size: 0.85rem; color: var(--text-dim); border: 1px solid rgba(255,255,255,0.05);">
+                        🚗 Cars: <b style="color: {% if loc.free_cars > 0 %}var(--accent-emerald){% else %}var(--accent-red){% endif %};">{{ loc.free_cars }}</b>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.05); padding: 6px 12px; border-radius: 8px; font-size: 0.85rem; color: var(--text-dim); border: 1px solid rgba(255,255,255,0.05);">
+                        🏍️ Bikes: <b style="color: {% if loc.free_bikes > 0 %}var(--accent-emerald){% else %}var(--accent-red){% endif %};">{{ loc.free_bikes }}</b>
+                    </div>
+                </div>
+
+                <a href="/location_slots/{{ loc.id }}" class="btn-action">Secure Spot</a>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div id="map"></div>
+    </main>
+
+    <script>
+        // Real-time filtering logic for the Search Bar
+        function filterCards() {
+            let input = document.getElementById('locationSearch').value.toLowerCase();
+            let tiles = document.getElementsByClassName('location-tile');
+            for (let i = 0; i < tiles.length; i++) {
+                let name = tiles[i].getElementsByClassName('tile-title')[0].innerText.toLowerCase();
+                tiles[i].style.display = name.includes(input) ? "" : "none";
+            }
+        }
+
+        // Initialize Leaflet Map (Centered on Hyderabad coordinates)
+        var map = L.map('map', { zoomControl: false }).setView([17.3850, 78.4867], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        // Define the glowing emerald custom marker
+        var emeraldPin = L.divIcon({
+            className: 'custom-emerald-pin',
+            html: `<div style="
+                    background-color: #10b981; 
+                    width: 20px; 
+                    height: 20px; 
+                    border-radius: 50% 50% 50% 0; 
+                    transform: rotate(-45deg); 
+                    border: 2px solid white; 
+                    box-shadow: 0 0 20px rgba(16, 185, 129, 0.9);
+                "></div>`,
+            iconSize: [24, 24],
+            iconAnchor: [12, 24]
+        });
+
+        // Fetch location data from backend to place markers
+        function loadMarkers() {
+            fetch('/get_locations_data').then(res => res.json()).then(locations => {
+                locations.forEach(loc => {
+                    L.marker([loc.lat, loc.lon], {icon: emeraldPin}).addTo(map)
+                    .bindPopup(`<b style="color:black; font-family:sans-serif;">${loc.name}</b><br>${loc.free} Slots Available`);
+                });
+            });
+        }
+        loadMarkers();
+    </script>
+</body>
+</html>

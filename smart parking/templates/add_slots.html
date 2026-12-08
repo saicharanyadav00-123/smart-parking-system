@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ParkAI | Initialize Capacity</title>
+    
+    <style>
+        :root {
+            --bg-ultra-dark: #020617;
+            --accent-emerald: #10b981;
+            --accent-glow: rgba(16, 185, 129, 0.3);
+            --accent-blue: #38bdf8;
+            --accent-red: #f43f5e;
+            --glass-surface: rgba(15, 23, 42, 0.7);
+            --border-light: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+
+        * { box-sizing: border-box; }
+
+        body { 
+            background-color: var(--bg-ultra-dark);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+            color: var(--text-main); 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- 🏛️ SIDEBAR --- */
+        .sidebar {
+            width: 280px;
+            background: var(--glass-surface);
+            backdrop-filter: blur(30px);
+            border-right: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            padding: 40px 25px;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            height: 100vh;
+            z-index: 1000;
+            transition: all 0.4s ease;
+        }
+
+        .logo { font-size: 1.8rem; font-weight: 900; letter-spacing: -1.5px; color: var(--accent-emerald); margin-bottom: 40px; text-shadow: 0 0 15px var(--accent-glow); }
+        .logo span { color: white; }
+
+        .admin-badge {
+            background: rgba(56, 189, 248, 0.15); color: var(--accent-blue); padding: 6px 12px;
+            border-radius: 8px; font-size: 0.75rem; font-weight: 800; letter-spacing: 1px;
+            text-transform: uppercase; margin-bottom: 30px; text-align: center; border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+
+        .nav-item { color: var(--text-dim); text-decoration: none; padding: 14px 20px; border-radius: 14px; margin-bottom: 10px; font-weight: 600; display: flex; align-items: center; transition: all 0.3s ease; }
+        .nav-item:hover, .nav-item.active { background: rgba(255, 255, 255, 0.07); color: white; transform: translateX(5px); }
+        
+        .nav-danger { color: var(--accent-red); margin-top: 20px; background: rgba(244, 63, 94, 0.05); border: 1px solid rgba(244, 63, 94, 0.2); }
+        .nav-danger:hover { background: rgba(244, 63, 94, 0.15); color: #fff; box-shadow: 0 0 15px rgba(244, 63, 94, 0.3); }
+
+        /* --- 🚀 CONTENT SPACING --- */
+        .viewport { margin-left: 280px; flex: 1; padding: 40px 60px; width: calc(100% - 280px); }
+
+        /* --- 🎛️ HEADER --- */
+        .header-section { margin-bottom: 40px; border-bottom: 1px solid var(--border-light); padding-bottom: 30px; }
+        .header-section h1 { font-size: 2.8rem; font-weight: 800; margin: 0 0 10px 0; letter-spacing: -1px; background: linear-gradient(to right, #fff, var(--accent-blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .header-section p { color: var(--text-dim); font-size: 1.1rem; margin: 0; }
+
+        .success-badge { display: inline-block; background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald); padding: 8px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 700; margin-bottom: 20px; border: 1px solid rgba(16, 185, 129, 0.3); }
+
+        /* --- 📝 FORM CARD --- */
+        .form-card { background: var(--glass-surface); border: 1px solid var(--border-light); padding: 40px; border-radius: 28px; max-width: 500px; backdrop-filter: blur(15px); box-shadow: 0 20px 50px rgba(0,0,0,0.5); animation: slideUp 0.6s ease-out forwards; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .input-group { margin-bottom: 25px; }
+        .input-group label { display: block; color: var(--text-dim); font-size: 0.85rem; margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+
+        .input-field { width: 100%; padding: 20px 25px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-light); border-radius: 16px; color: white; font-size: 1.2rem; outline: none; transition: all 0.3s ease; text-align: center; }
+        .input-field:focus { border-color: var(--accent-blue); background: rgba(255,255,255,0.06); box-shadow: 0 0 25px rgba(56, 189, 248, 0.15); }
+
+        select.input-field {
+            cursor: pointer;
+            appearance: none;
+            background-image: url('data:image/svg+xml;utf8,<svg fill="white" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/><path d="M0 0h24v24H0z" fill="none"/></svg>');
+            background-repeat: no-repeat;
+            background-position-x: 95%;
+            background-position-y: 50%;
+        }
+        select.input-field option { background: var(--bg-ultra-dark); color: white; }
+
+        .input-field::-webkit-outer-spin-button, .input-field::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .input-field[type=number] { -moz-appearance: textfield; }
+
+        .btn-action { display: block; width: 100%; padding: 16px; background: var(--accent-blue); color: #0c4a6e; border: none; cursor: pointer; border-radius: 16px; font-size: 1.05rem; font-weight: 800; margin-top: 15px; box-shadow: 0 8px 20px rgba(56, 189, 248, 0.2); transition: all 0.3s ease; }
+        .btn-action:hover { background: #7dd3fc; transform: translateY(-3px); box-shadow: 0 15px 30px rgba(56, 189, 248, 0.35); }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="logo">PARK<span>AI</span></div>
+        <div class="admin-badge">System Administrator</div>
+
+        <a href="/admin" class="nav-item">System Overview</a>
+        <a href="/add_location" class="nav-item active">📍 Add Location</a>
+        <a href="/admin_detect" class="nav-item">📷 AI Camera Module</a>
+        <a href="/scan" class="nav-item">📱 QR Scanner</a>
+        <a href="/admin_logs" class="nav-item">📋 Vehicle Logs</a>
+        
+        <div style="margin-top: auto;">
+            <a href="/reset_slots" class="nav-item nav-danger" onclick="return confirm('WARNING: Are you sure you want to clear all bookings and reset the system?')">⚠️ Reset All Slots</a>
+            <a href="/logout" class="nav-item" style="color: #94a3b8;">🚪 Sign Out</a>
+        </div>
+    </nav>
+
+    <main class="viewport">
+        
+        <section class="header-section">
+            <div class="success-badge">✓ Location Deployed Successfully</div>
+            <h1>Initialize Capacity</h1>
+            <p>Define the total number of AI-monitored parking slots and designate their type.</p>
+        </section>
+
+        <div class="form-card">
+            <form action="" method="POST">
+                
+                <div class="input-group">
+                    <label style="text-align: center;">Vehicle Type</label>
+                    <select name="slot_type" class="input-field" required>
+                        <option value="car">Car Parking (₹50/hr)</option>
+                        <option value="bike">Bike Parking (₹20/hr)</option>
+                        <option value="both">Both (50/50 Split)</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label style="text-align: center;">Total Number of Slots</label>
+                    <input type="number" name="slots" class="input-field" placeholder="0" min="1" max="200" required>
+                </div>
+
+                <button type="submit" class="btn-action">Generate Database Slots</button>
+            </form>
+        </div>
+
+    </main>
+
+</body>
+</html>

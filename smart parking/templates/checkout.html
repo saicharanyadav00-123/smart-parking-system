@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Complete Booking</title>
+    <style>
+        body { 
+            background: linear-gradient(to right, #0f172a, #1e293b, #065f46);
+            color: white;
+            font-family: Arial, sans-serif; 
+            text-align: center; 
+            margin-top: 100px; 
+        }
+        .checkout-box {
+            background: #020617;
+            padding: 40px;
+            border-radius: 15px;
+            width: 350px;
+            margin: auto;
+            box-shadow: 0 0 20px #38bdf8;
+        }
+        button { 
+            padding: 12px 20px; 
+            font-size: 18px; 
+            font-weight: bold;
+            cursor: pointer; 
+            background: #38bdf8; 
+            color: #020617; 
+            border: none; 
+            border-radius: 8px;
+            width: 100%;
+        }
+        button:hover {
+            background: #0284c7;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="checkout-box">
+        <h2>Complete Your Booking</h2>
+        <p style="font-size: 18px; color: #22c55e;">Amount to Pay: ₹{{ (amount / 100) | int }}.00</p>
+        <p style="color: #94a3b8; margin-bottom: 30px;">Slot ID: {{ slot_id }}</p>
+        
+        <button id="rzp-button1">Pay Now</button>
+    </div>
+
+    <form id="verify-form" action="/verify_payment" method="POST" style="display: none;">
+        <input type="hidden" name="razorpay_payment_id" id="payment_id">
+        <input type="hidden" name="razorpay_order_id" id="order_id">
+        <input type="hidden" name="razorpay_signature" id="signature">
+        <input type="hidden" name="slot_id" value="{{ slot_id }}">
+    </form>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script>
+        var options = {
+            "key": "{{ key_id }}", 
+            "amount": "{{ amount }}", 
+            "currency": "INR",
+            "name": "ParkAI System",
+            "description": "Secure your parking slot",
+            "order_id": "{{ order_id }}", 
+            "handler": function (response){
+                // Payment was successful! Submit the hidden form.
+                document.getElementById('payment_id').value = response.razorpay_payment_id;
+                document.getElementById('order_id').value = response.razorpay_order_id;
+                document.getElementById('signature').value = response.razorpay_signature;
+                document.getElementById('verify-form').submit();
+            },
+            "theme": {
+                "color": "#38bdf8"
+            }
+        };
+        
+        var rzp1 = new Razorpay(options);
+        
+        document.getElementById('rzp-button1').onclick = function(e){
+            rzp1.open();
+            e.preventDefault();
+        }
+    </script>
+</body>
+</html>
